@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  windows-build-and-audit:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run unit tests
+        run: cargo test --workspace
+
+      - name: Build release binaries
+        run: cargo build --release
+
+      - name: Static security audit (zero forbidden APIs)
+        shell: pwsh
+        run: |
+          $forbidden = 'PROCESS_VM_WRITE|WriteProcessMemory|CreateRemoteThread|VirtualAllocEx|LoadLibrary[AW]?'
+          $hits = Select-String -Path (Get-ChildItem -Path crates -Recurse -Filter *.rs).FullName -Pattern $forbidden
+          if ($hits) {
+            Write-Error "Forbidden API reference detected:`n$($hits | Out-String)"
+            exit 1
+          }
+          Write-Host "Static security audit passed: 0 forbidden API hits."
+
+      - name: Smoke test CLI help
+        shell: pwsh
+        run: |
+          .\target\release\gameauth.exe --help
+          .\target\release\gameauth.exe status

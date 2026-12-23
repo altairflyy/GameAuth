@@ -1,0 +1,21 @@
+# Rust build outputs
+/target/
+**/*.rs.bk
+*.pdb
+
+# Release packaging artifacts
+/dist/
+
+# Local logs, backups, and secrets (never commit)
+*.jsonl
+*.gameauth.bak
+*.gameauth.*.tmp
+uri_hooks.json
+compatibility.toml
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

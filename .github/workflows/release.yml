@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag version (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            "${{ github.event.inputs.version }}"
+          } else {
+            "${{ github.ref_name }}"
+          }
+          echo "tag=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Static security audit
+        shell: pwsh
+        run: |
+          $forbidden = 'PROCESS_VM_WRITE|WriteProcessMemory|CreateRemoteThread|VirtualAllocEx|LoadLibrary[AW]?'
+          $hits = Select-String -Path (Get-ChildItem -Path crates -Recurse -Filter *.rs).FullName -Pattern $forbidden
+          if ($hits) {
+            Write-Error "Forbidden API reference detected:`n$($hits | Out-String)"
+            exit 1
+          }
+
+      - name: Build, test & package release ZIP
+        shell: pwsh
+        run: |
+          .\scripts\package-release.ps1 -Version "${{ steps.ver.outputs.tag }}"
+
+      - name: Upload GitHub Release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/GameAuth-${{ steps.ver.outputs.tag }}-windows-x64.zip
+            dist/SHA256SUMS.txt
+            target/release/gameauth.exe
+            target/release/gameauthw.exe

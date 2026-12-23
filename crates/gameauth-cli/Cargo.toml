@@ -1,0 +1,21 @@
+[package]
+name = "gameauth-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "gameauth"
+path = "src/main.rs"
+
+[[bin]]
+name = "gameauthw"
+path = "src/bin/gameauthw.rs"
+
+[dependencies]
+gameauth-core = { path = "../gameauth-core" }
+gameauth-ipc = { path = "../gameauth-ipc" }
+gameauth-providers = { path = "../gameauth-providers" }
+serde.workspace = true
+serde_json.workspace = true
+windows-sys.workspace = true
